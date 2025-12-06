@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>The Dapper House Copilot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #020617;
+      --bg-card: #020617;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-soft: #4f46e5;
+      --danger: #f87171;
+      --success: #22c55e;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-card);
+    }
+    .shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 10px 16px;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    .subtitle {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .nav-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background-color: transparent;
+      color: var(--muted);
+    }
+    .nav-btn.active {
+      background-color: var(--accent);
+      color: #f9fafb;
+    }
+    main {
+      flex: 1;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: #4b5563;
+      text-align: center;
+      padding: 8px 16px;
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    @media (min-width: 800px) {
+      .grid-2 {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      }
+      .grid-style {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr);
+        align-items: stretch;
+      }
+    }
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .card-soft {
+      background:
+        radial-gradient(circle at top left, rgba(99,102,241,0.22), transparent 55%),
+        var(--bg-card);
+    }
+    .muted {
+      color: var(--muted);
+    }
+    .small {
+      font-size: 0.75rem;
+    }
+    .tiny {
+      font-size: 0.7rem;
+    }
+    .btn-primary {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--accent);
+      color: #f9fafb;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-outline {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background-color: transparent;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .pill {
+      border-radius: 999px;
+      padding: 6px 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    input, select, textarea {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text);
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      font-family: inherit;
+    }
+    textarea {
+      resize: none;
+    }
+    input::placeholder,
+    textarea::placeholder {
+      color: #6b7280;
+    }
+    input:disabled,
+    textarea:disabled,
+    select:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    ul {
+      margin: 0;
+      padding-left: 16px;
+    }
+    .hidden {
+      display: none;
+    }
+    .badge-warning {
+      color: #facc15;
+      text-transform: uppercase;
+    }
+    .badge-success {
+      color: var(--success);
+    }
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      height: 460px;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-bubble {
+      max-width: 80%;
+      border-radius: 14px;
+      padding: 6px 8px;
+      white-space: pre-wrap;
+      font-size: 0.8rem;
+    }
+    .bubble-user {
+      background-color: var(--accent-soft);
+      color: #f9fafb;
+      margin-left: auto;
+    }
+    .bubble-assistant {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-right: auto;
+    }
+    .code-block {
+      font-family: monospace;
+      font-size: 0.75rem;
+      white-space: pre-wrap;
+    }
+    .feature-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      margin-bottom: 12px;
+    }
+    .feature-card {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 10px;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell header-row">
+      <div>
+        <h1>The Dapper House Copilot</h1>
+        <div class="subtitle">
+          A style assistant built on ChatGPT, tuned to your body and vibe.
+        </div>
+      </div>
+      <nav>
+        <button class="nav-btn active" data-tab="home">Home</button>
+        <button class="nav-btn" data-tab="style">Style Copilot</button>
+        <button class="nav-btn" data-tab="how">How It Works</button>
+        <button class="nav-btn" data-tab="about">About</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- HOME PAGE -->
+    <section id="page-home">
+      <div class="grid grid-2">
+        <div>
+          <h2 style="font-size:1.8rem;font-weight:700;letter-spacing:-0.04em;margin:0 0 8px;">
+            Dress like your future self.
+          </h2>
+          <p class="small muted" style="margin-bottom:12px;">
+            The Dapper House Copilot is a style-focused interface on top of ChatGPT.
+            It learns your build, hair, and preferences, then gives outfit formulas,
+            wardrobe upgrades, and how-to guidance tailored to you.
+          </p>
+          <ul class="small" style="color:var(--text);margin-bottom:12px;">
+            <li>Dial in your style profile once.</li>
+            <li>Ask anything: dates, office fits, travel, weddings, or everyday upgrades.</li>
+            <li>Get step-by-step advice: fits, colors, and how to wear each piece.</li>
+          </ul>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button id="home-start-btn" class="btn-primary">
+              Start with Style Profile
+            </button>
+            <button id="home-how-btn" class="btn-outline">
+              See how it works
+            </button>
+          </div>
+          <div
+            class="small muted"
+            style="
+              margin-top:16px;
+              border:1px dashed #374151;
+              border-radius:12px;
+              padding:8px 10px;
+            "
+          >
+            <strong style="color:var(--text);">Preview mode:</strong> In this ChatGPT preview,
+            answers are generated locally with a mock style brain. In a real deployment,
+            your backend would call the ChatGPT API using this same profile data.
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card card-soft">
+            <div class="small muted" style="margin-bottom:4px;">
+              Preview: Style Profile Card
+            </div>
+            <div id="home-profile-preview" class="tiny" style="white-space:pre-wrap;"></div>
+          </div>
+          <div class="card">
+            <div class="small muted" style="margin-bottom:4px;">
+              Preview: Style Q&amp;A Flow
+            </div>
+            <p class="tiny muted">
+              1. Fill your profile.<br />
+              2. Ask: “What should I wear for a rooftop date?”<br />
+              3. Get an outfit formula and a mini how-to guide.<br />
+              4. Iterate until it feels like your best self.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STYLE PAGE -->
+    <section id="page-style" class="hidden">
+      <div class="grid grid-style">
+        <!-- PROFILE FORM -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <h2 style="font-size:1rem;font-weight:600;margin:0;">Style Profile</h2>
+            <button
+              type="button"
+              id="edit-profile-btn"
+              class="tiny muted"
+              style="text-decoration:underline;background:none;border:none;cursor:pointer;display:none;"
+            >
+              Edit
+            </button>
+          </div>
+          <p class="small muted" style="margin-bottom:8px;">
+            Fill this out once. Every answer will be tailored to your build, hair, and goals.
+          </p>
+          <form id="profile-form">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <div>
+                <label for="name-input">Name (optional)</label>
+                <input
+                  id="name-input"
+                  name="name"
+                  placeholder="Dapper legend in the making"
+                />
+              </div>
+              <div>
+                <label for="bodyType-input">Body type</label>
+                <select id="bodyType-input" name="bodyType">
+                  <option value="">Select...</option>
+                  <option value="slim">Slim</option>
+                  <option value="athletic">Athletic</option>
+                  <option value="average">Average</option>
+                  <option value="broad/stocky">Broad / stocky</option>
+                  <option value="big & tall">Big & tall</option>
+                </select>
+              </div>
+              <div>
+                <label for="height-input">Height</label>
+                <input
+                  id="height-input"
+                  name="height"
+                  placeholder="e.g., 5 ft 10 / 178 cm"
+                />
+              </div>
+              <div>
+                <label for="weight-input">Weight / build notes</label>
+                <input
+                  id="weight-input"
+                  name="weight"
+                  placeholder="e.g., 190 lbs, broad shoulders"
+                />
+              </div>
+              <div>
+                <label for="hairType-input">Hair type</label>
+                <input
+                  id="hairType-input"
+                  name="hairType"
+                  placeholder="Straight, wavy, curly, etc."
+                />
+              </div>
+              <div>
+                <label for="hairColor-input">Hair color / complexion notes</label>
+                <input
+                  id="hairColor-input"
+                  name="hairColor"
+                  placeholder="e.g., dark brown hair, medium skin"
+                />
+              </div>
+            </div>
+
+            <div style="margin-top:8px;">
+              <label for="stylePreferences-input">Current style &amp; preferences</label>
+              <textarea
+                id="stylePreferences-input"
+                name="stylePreferences"
+                rows="2"
+                placeholder="e.g., smart casual, love sneakers, dislike super tight clothes..."
+              ></textarea>
+            </div>
+
+            <div style="margin-top:8px;">
+              <label for="styleGoals-input">Style goals</label>
+              <textarea
+                id="styleGoals-input"
+                name="styleGoals"
+                rows="2"
+                placeholder="e.g., sharper for work, more dapper for dates, clean everyday looks..."
+              ></textarea>
+            </div>
+
+            <div style="margin-top:8px;">
+              <label for="dislikes-input">Anything to avoid? (fits, colors, vibes)</label>
+              <textarea
+                id="dislikes-input"
+                name="dislikes"
+                rows="2"
+                placeholder="e.g., skinny jeans, loud logos, bright colors..."
+              ></textarea>
+            </div>
+
+            <button
+              type="submit"
+              id="save-profile-btn"
+              class="btn-primary"
+              style="margin-top:10px;"
+            >
+              Save Style Profile
+            </button>
+
+            <div
+              id="profile-saved-msg"
+              class="tiny badge-success"
+              style="margin-top:6px;display:none;"
+            >
+              Profile saved. All answers will be aligned with this.
+            </div>
+          </form>
+        </div>
+
+        <!-- CHAT PANEL -->
+        <div class="card chat-panel">
+          <div
+            style="
+              border-bottom:1px solid var(--border);
+              padding-bottom:6px;
+              margin-bottom:6px;
+              display:flex;
+              justify-content:space-between;
+              align-items:center;
+            "
+          >
+            <div>
+              <h2 style="font-size:1rem;font-weight:600;margin:0;">Style Q&amp;A</h2>
+              <div class="small muted">
+                Ask about outfits, fits, colors, or full wardrobe plans.
+              </div>
+            </div>
+            <span
+              id="save-first-badge"
+              class="tiny badge-warning"
+              style="display:inline-block;"
+            >
+              Save profile first
+            </span>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            <div class="small muted">
+              Once you save your style profile, I’ll greet you here. Then you can ask
+              questions like:
+              <ul style="margin-top:4px;">
+                <li>What should I wear for a casual date night?</li>
+                <li>How should my jeans fit for my body type?</li>
+                <li>Build me a 10-piece dapper starter wardrobe.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div
+            style="
+              border-top:1px solid var(--border);
+              padding-top:6px;
+              margin-top:6px;
+            "
+          >
+            <textarea
+              id="chat-input"
+              rows="2"
+              class="small"
+              placeholder="Save your style profile first, then ask your questions here."
+              disabled
+            ></textarea>
+            <div
+              class="tiny muted"
+              style="
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+                margin-top:4px;
+              "
+            >
+              <span>Enter to send, Shift+Enter for a new line.</span>
+              <button id="send-btn" class="btn-primary" disabled>
+                Send
+              </button>
+            </div>
+            <div
+              id="chat-loading"
+              class="tiny muted"
+              style="font-style:italic;margin-top:4px;display:none;"
+            >
+              Crafting a dapper suggestion...
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS PAGE -->
+    <section id="page-how" class="hidden">
+      <div style="max-width:780px;">
+        <h2 style="font-size:1.3rem;font-weight:600;margin:0 0 6px;">
+          How The Dapper House Copilot Works
+        </h2>
+        <p class="small muted" style="margin-bottom:12px;">
+          Under the hood, this is a focused interface on top of ChatGPT. In a full
+          deployment, your style profile feeds into the system message for each API
+          call, so every answer is tailored to you.
+        </p>
+        <ol class="small" style="color:var(--text);padding-left:18px;margin-bottom:14px;">
+          <li style="margin-bottom:6px;">
+            <strong>Collect your profile.</strong> Height, weight/build, body type,
+            hair, preferences, goals, and dislikes are stored as your style context.
+          </li>
+          <li style="margin-bottom:6px;">
+            <strong>Build a system prompt.</strong> The backend builds a system message
+            like: “You are a personal style assistant. Here is the user’s profile…”
+          </li>
+          <li style="margin-bottom:6px;">
+            <strong>Send chat messages to the API.</strong> Each user question is sent
+            as a new message, along with the system prompt and conversation history.
+          </li>
+          <li style="margin-bottom:6px;">
+            <strong>Return tailored advice.</strong> ChatGPT responds with outfit
+            formulas, color advice, and how-to guides that match your profile.
+          </li>
+        </ol>
+        <div class="card small muted">
+          <div style="font-weight:600;margin-bottom:4px;color:var(--text);">
+            Example (backend pseudo-code)
+          </div>
+          <pre class="code-block">
+POST /api/style-assistant
+  body:
+    model: "gpt-4.1-mini"
+    messages:
+      - role: "system"
+        content: buildSystemPromptFromProfile(userProfile)
+      - role: "user"
+        content: userQuestion
+          </pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT PAGE -->
+    <section id="page-about" class="hidden">
+      <div style="max-width:720px;">
+        <h2 style="font-size:1.3rem;font-weight:600;margin:0 0 6px;">
+          About The Dapper House
+        </h2>
+        <p class="small muted" style="margin-bottom:10px;">
+          The Dapper House Copilot is built for people who want their outside to
+          match the potential they feel inside. It focuses on real-world, repeatable
+          style moves instead of hyper-trend chasing.
+        </p>
+
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div style="font-weight:600;margin-bottom:4px;">Body-first fit</div>
+            <p class="tiny muted">
+              Every suggestion starts from your proportions: shoulders, torso length,
+              leg line, and where fabric should skim vs. drape.
+            </p>
+          </div>
+          <div class="feature-card">
+            <div style="font-weight:600;margin-bottom:4px;">Wardrobe as a system</div>
+            <p class="tiny muted">
+              Think in outfit formulas and core pieces that rotate: jeans + shirt +
+              layer + shoes. Fewer pieces, more combinations.
+            </p>
+          </div>
+          <div class="feature-card">
+            <div style="font-weight:600;margin-bottom:4px;">No-shame guidance</div>
+            <p class="tiny muted">
+              Whether you are starting from hoodies and joggers or already half-dapper,
+              the tone stays practical, encouraging, and direct.
+            </p>
+          </div>
+        </div>
+
+        <p class="small muted">
+          In a full launch, this site would connect to your account, save your style
+          profile, and keep a running conversation history so it can evolve with you:
+          new jobs, new cities, new goals. For now, you can explore the full flow in
+          this ChatGPT preview and imagine how it plugs into the rest of The Dapper
+          House universe.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Preview build · The Dapper House · Style copilot concept
+  </footer>
+
+  <script>
+    // ----------- State ----------- //
+    const state = {
+      tab: "home",
+      profileLocked: false,
+      profile: {
+        name: "",
+        height: "",
+        weight: "",
+        bodyType: "",
+        hairType: "",
+        hairColor: "",
+        stylePreferences: "",
+        styleGoals: "",
+        dislikes: ""
+      },
+      messages: [],
+      loading: false
+    };
+
+    // ----------- Helpers ----------- //
+    function buildProfileSummary(profile) {
+      const lines = [];
+      if (profile.name) lines.push("• Name: " + profile.name);
+      if (profile.height || profile.weight) {
+        const hw = [profile.height, profile.weight].filter(Boolean).join(" / ");
+        lines.push("• Build: " + hw);
+      }
+      if (profile.bodyType) lines.push("• Body type: " + profile.bodyType);
+      if (profile.hairType || profile.hairColor) {
+        const hair = [profile.hairType, profile.hairColor].filter(Boolean).join(", ");
+        lines.push("• Hair: " + hair);
+      }
+      if (profile.stylePreferences)
+        lines.push("• Current style preferences: " + profile.stylePreferences);
+      if (profile.styleGoals)
+        lines.push("• Style goals: " + profile.styleGoals);
+      if (profile.dislikes)
+        lines.push("• Avoid: " + profile.dislikes);
+
+      if (!lines.length) {
+        return "You haven’t added many details yet, but we can still start simple.";
+      }
+      return "Here’s the profile I’ll style around:\n" + lines.join("\n");
+    }
+
+    function buildMockReply(profile, question) {
+      const summary = buildProfileSummary(profile);
+      return (
+        "Here’s a preview-style answer based on your profile and question.\n\n" +
+        summary +
+        "\n\n" +
+        "For your question:\n" +
+        '"' + question + '"' +
+        "\n\n" +
+        "1. Core outfit idea: Dark slim (not skinny) jeans or chinos, a well-fitted Oxford shirt in white or light blue, and clean minimalist sneakers or loafers.\n" +
+        "2. Fit focus: Make sure shoulder seams sit right on the edge of your shoulders, sleeves end at the wrist bone, and pants have a slight break at the shoe.\n" +
+        "3. Color strategy: Start with navy, charcoal, white, and light blue, then layer in accents that complement your hair and complexion.\n" +
+        "4. Wardrobe upgrade: In the next month, add 2–3 versatile pieces (an unstructured blazer, one great pair of chinos, upgraded leather sneakers or loafers).\n" +
+        "5. Next step: Ask me something like “Build me a 10-piece starter wardrobe” or “What should I wear for a smart-casual date night?” and I’ll walk you through it."
+      );
+    }
+
+    // ----------- Rendering ----------- //
+    function showTab(tab) {
+      state.tab = tab;
+      const pages = ["home", "style", "how", "about"];
+      pages.forEach((id) => {
+        const section = document.getElementById("page-" + id);
+        if (section) {
+          section.classList.toggle("hidden", id !== tab);
+        }
+      });
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        const t = btn.getAttribute("data-tab");
+        btn.classList.toggle("active", t === tab);
+      });
+    }
+
+    function renderProfileLockState() {
+      const lock = state.profileLocked;
+      const inputs = document.querySelectorAll(
+        "#profile-form input, #profile-form select, #profile-form textarea"
+      );
+      inputs.forEach((el) => {
+        el.disabled = lock;
+      });
+      const saveBtn = document.getElementById("save-profile-btn");
+      const editBtn = document.getElementById("edit-profile-btn");
+      const savedMsg = document.getElementById("profile-saved-msg");
+      if (lock) {
+        saveBtn.style.display = "none";
+        editBtn.style.display = "inline-block";
+        savedMsg.style.display = "block";
+      } else {
+        saveBtn.style.display = "inline-block";
+        editBtn.style.display = "none";
+        savedMsg.style.display = "none";
+      }
+
+      const chatInput = document.getElementById("chat-input");
+      const sendBtn = document.getElementById("send-btn");
+      const saveBadge = document.getElementById("save-first-badge");
+      if (lock) {
+        chatInput.disabled = false;
+        chatInput.placeholder =
+          "Ask something like: What should I wear for a smart-casual dinner?";
+        sendBtn.disabled = false;
+        saveBadge.style.display = "none";
+      } else {
+        chatInput.disabled = true;
+        chatInput.placeholder =
+          "Save your style profile first, then ask your questions here.";
+        sendBtn.disabled = true;
+        saveBadge.style.display = "inline-block";
+      }
+
+      const homePreview = document.getElementById("home-profile-preview");
+      homePreview.textContent = buildProfileSummary(state.profile);
+    }
+
+    function renderMessages() {
+      const container = document.getElementById("chat-messages");
+      container.innerHTML = "";
+      if (!state.messages.length) {
+        const div = document.createElement("div");
+        div.className = "small muted";
+        div.innerHTML =
+          'Once you save your style profile, I’ll greet you here. Then you can ask questions like:' +
+          '<ul style="margin-top:4px;">' +
+          "<li>What should I wear for a casual date night?</li>" +
+          "<li>How should my jeans fit for my body type?</li>" +
+          "<li>Build me a 10-piece dapper starter wardrobe.</li>" +
+          "</ul>";
+        container.appendChild(div);
+        return;
+      }
+      state.messages.forEach((m) => {
+        const wrapper = document.createElement("div");
+        const bubble = document.createElement("div");
+        bubble.className = "chat-bubble " + (m.role === "user" ? "bubble-user" : "bubble-assistant");
+        bubble.textContent = m.content;
+        wrapper.appendChild(bubble);
+        container.appendChild(wrapper);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function renderLoading() {
+      const el = document.getElementById("chat-loading");
+      el.style.display = state.loading ? "block" : "none";
+    }
+
+    // ----------- Event Handlers ----------- //
+    function handleProfileSubmit(event) {
+      event.preventDefault();
+      const form = event.target;
+
+      state.profile = {
+        name: form.name.value.trim(),
+        height: form.height.value.trim(),
+        weight: form.weight.value.trim(),
+        bodyType: form.bodyType.value,
+        hairType: form.hairType.value.trim(),
+        hairColor: form.hairColor.value.trim(),
+        stylePreferences: form.stylePreferences.value.trim(),
+        styleGoals: form.styleGoals.value.trim(),
+        dislikes: form.dislikes.value.trim()
+      };
+      state.profileLocked = true;
+
+      const summary = buildProfileSummary(state.profile);
+      const welcome = {
+        id: "welcome",
+        role: "assistant",
+        content:
+          "Thanks for sharing your details. I’m your personal dapper style copilot. " +
+          "I’ll keep your body type, hair, and preferences in mind with every suggestion.\n\n" +
+          summary +
+          "\n\nAsk me anything about outfits, fit, colors, or how to level up your wardrobe."
+      };
+      state.messages = [welcome];
+
+      renderProfileLockState();
+      renderMessages();
+      showTab("style");
+    }
+
+    function handleEditProfile() {
+      state.profileLocked = false;
+      renderProfileLockState();
+    }
+
+    function handleSendMessage() {
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text || state.loading || !state.profileLocked) return;
+
+      const userMsg = { id: "user-" + Date.now(), role: "user", content: text };
+      state.messages.push(userMsg);
+      input.value = "";
+      state.loading = true;
+      renderMessages();
+      renderLoading();
+
+      // Mock "ChatGPT-style" reply
+      setTimeout(() => {
+        const replyText = buildMockReply(state.profile, text);
+        const assistantMsg = {
+          id: "assistant-" + Date.now(),
+          role: "assistant",
+          content: replyText
+        };
+        state.messages.push(assistantMsg);
+        state.loading = false;
+        renderMessages();
+        renderLoading();
+      }, 600);
+    }
+
+    function handleChatKeyDown(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSendMessage();
+      }
+    }
+
+    // ----------- Init ----------- //
+    document.addEventListener("DOMContentLoaded", () => {
+      // Nav buttons
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.getAttribute("data-tab");
+          if (tab) showTab(tab);
+        });
+      });
+
+      // Home CTA buttons
+      document.getElementById("home-start-btn").addEventListener("click", () => {
+        showTab("style");
+      });
+      document.getElementById("home-how-btn").addEventListener("click", () => {
+        showTab("how");
+      });
+
+      // Profile form
+      document.getElementById("profile-form").addEventListener("submit", handleProfileSubmit);
+      document.getElementById("edit-profile-btn").addEventListener("click", handleEditProfile);
+
+      // Chat
+      document.getElementById("send-btn").addEventListener("click", handleSendMessage);
+      document.getElementById("chat-input").addEventListener("keydown", handleChatKeyDown);
+
+      // Initial render
+      renderProfileLockState();
+      renderMessages();
+      showTab("home");
+    });
+  </script>
+</body>
+</html>
